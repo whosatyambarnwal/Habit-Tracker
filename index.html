@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Satyam's Habit Tracker | Personal Productivity System</title>
+    <meta name="description"
+        content="A premium, personalized habit tracker developed by Satyam Barnwal to help build consistency and track daily goals.">
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="light-theme">
+    <div id="app" class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-top">
+                <h1 id="view-title">Satyam's Tracker</h1>
+                <button id="add-habit-btn" class="icon-btn" aria-label="Add Habit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                </button>
+            </div>
+            <p id="motivation-quote" class="quote">"Welcome back, Satyam. Track your habits and stay consistent."</p>
+        </header>
+
+        <!-- Main Content (Views) -->
+        <main id="main-content">
+            <!-- Dashboard View -->
+            <section id="dashboard-view" class="view active">
+                <div class="day-selector">
+                    <button id="prev-day" class="text-btn">&larr;</button>
+                    <h2 id="current-date-display">Today, Mar 13</h2>
+                    <button id="next-day" class="text-btn">&rarr;</button>
+                </div>
+
+                <div class="progress-card">
+                    <div class="progress-info">
+                        <span id="progress-text">0 / 0 habits completed</span>
+                        <div class="progress-bar-bg">
+                            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="habits-list" class="habits-list">
+                    <!-- Habits will be rendered here -->
+                    <div class="empty-state">
+                        <img src="https://via.placeholder.com/150?text=No+Habits" alt="No habits" style="display:none">
+                        <p>No habits yet. Tap + to start!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Calendar View -->
+            <section id="calendar-view" class="view">
+                <div class="calendar-header">
+                    <button id="prev-month" class="text-btn">&larr;</button>
+                    <h2 id="current-month-display">March 2026</h2>
+                    <button id="next-month" class="text-btn">&rarr;</button>
+                </div>
+                <div id="calendar-grid" class="calendar-grid">
+                    <!-- Calendar days will be rendered here -->
+                </div>
+                <div class="calendar-legend">
+                    <div class="legend-item"><span class="dot completed"></span> Completed</div>
+                    <div class="legend-item"><span class="dot missed"></span> Missed</div>
+                    <div class="legend-item"><span class="dot none"></span> No Data</div>
+                </div>
+            </section>
+
+            <!-- Stats View -->
+            <section id="stats-view" class="view">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Total Completed</span>
+                        <span id="total-completed" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Best Streak</span>
+                        <span id="best-streak" class="stat-value">0</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>Weekly Activity</h3>
+                    <div id="weekly-chart" class="chart">
+                        <!-- Simple SVG Chart will be injected here -->
+                    </div>
+                </div>
+                <div class="habits-breakdown">
+                    <h3>Consistency</h3>
+                    <div id="consistency-list"></div>
+                </div>
+            </section>
+
+            <!-- About View -->
+            <section id="about-view" class="view">
+                <div class="about-card">
+                    <div class="about-header">
+                        <div class="about-logo">SB</div>
+                        <h2>Satyam's Habit Tracker</h2>
+                        <p class="subtitle">Personal Productivity System</p>
+                    </div>
+                    <div class="about-body">
+                        <h3>About This App</h3>
+                        <p>Satyam's Habit Tracker is a lightweight personal productivity tool designed to help track
+                            daily habits and build consistency over time.</p>
+                        <p>Created and maintained by <strong>Satyam Barnwal</strong>.</p>
+                        <p>The application works completely offline and stores all data locally on the device
+                            (LocalStorage). No data ever leaves your phone.</p>
+
+                        <div class="version-info">
+                            <span>Version 1.1.0</span>
+                            <span>Build 2026.03.13</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Habits View (Management) -->
+            <section id="manage-view" class="view">
+                <div id="manage-habits-list" class="manage-habits-list">
+                    <!-- Editable list of habits -->
+                </div>
+                <div class="view-footer">
+                    <button class="secondary-btn w-full" data-view="about" onclick="UI.switchView('about')">About This
+                        App</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>Developed by Satyam Barnwal</p>
+            <p>&copy; 2026 Satyam Barnwal. All rights reserved.</p>
+        </footer>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-view="dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+                <span>Today</span>
+            </button>
+            <button class="nav-btn" data-view="calendar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <span>Calendar</span>
+            </button>
+            <button class="nav-btn" data-view="stats">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                </svg>
+                <span>Stats</span>
+            </button>
+            <button class="nav-btn" data-view="manage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+                <span>Habits</span>
+            </button>
+        </nav>
+
+        <!-- Modals -->
+        <div id="modal-container" class="modal-overlay hidden">
+            <!-- Add/Edit Habit Modal -->
+            <div id="habit-modal" class="modal-content">
+                <h2 id="modal-title">New Habit</h2>
+                <form id="habit-form">
+                    <div class="form-group">
+                        <label for="habit-name">Habit Name</label>
+                        <input type="text" id="habit-name" placeholder="e.g. Drink 3L Water" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Icon / Emoji</label>
+                        <div class="emoji-picker">
+                            <input type="text" id="habit-icon" value="✨" readonly>
+                            <div id="emoji-list" class="emoji-grid">
+                                <span>✨</span><span>💧</span><span>🏃</span><span>📖</span><span>🥗</span><span>💪</span><span>🧘</span><span>🍎</span><span>☕</span><span>🎨</span><span>🎸</span><span>💻</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Color Label</label>
+                        <div id="color-picker" class="color-grid">
+                            <button type="button" class="color-option selected" data-color="#6366f1"
+                                style="background: #6366f1"></button>
+                            <button type="button" class="color-option" data-color="#10b981"
+                                style="background: #10b981"></button>
+                            <button type="button" class="color-option" data-color="#f59e0b"
+                                style="background: #f59e0b"></button>
+                            <button type="button" class="color-option" data-color="#ef4444"
+                                style="background: #ef4444"></button>
+                            <button type="button" class="color-option" data-color="#8b5cf6"
+                                style="background: #8b5cf6"></button>
+                            <button type="button" class="color-option" data-color="#ec4899"
+                                style="background: #ec4899"></button>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="delete-habit-btn" class="danger-btn hidden">Delete</button>
+                        <button type="button" id="close-modal" class="secondary-btn">Cancel</button>
+                        <button type="submit" class="primary-btn">Save Habit</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker failed', err));
+            });
+        }
+    </script>
+</body>
+
+</html>
