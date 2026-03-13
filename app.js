@@ -45,33 +45,60 @@ const State = {
     habits: Storage.getHabits(),
     progress: Storage.getProgress(),
     editingHabitId: null,
+    manageFilter: 'active', // Default filter for manage view
 
-    // Helper to get date string YYYY-MM-DD
+    // Helper to get date string YYYY-MM-DD (Local Time)
     getDateKey(date = this.currentDate) {
-        return date.toISOString().split('T')[0];
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     },
 
-    getHabitsForToday() {
-        const dateKey = this.getDateKey();
-        return this.habits.map(habit => ({
-            ...habit,
-            completed: !!(this.progress[dateKey] && this.progress[dateKey][habit.id]),
-            streak: this.calculateStreak(habit.id)
-        }));
+    getHabitsForToday(date = this.currentDate) {
+        const dateKey = this.getDateKey(date);
+        const dayTS = new Date(dateKey).getTime();
+
+        return this.habits
+            .filter(habit => {
+                const startTS = new Date(habit.startDate).getTime();
+                const endTS = habit.endDate ? new Date(habit.endDate).getTime() : null;
+                return dayTS >= startTS && (!endTS || dayTS <= endTS);
+            })
+            .map(habit => ({
+                ...habit,
+                completed: !!(this.progress[dateKey] && this.progress[dateKey][habit.id]),
+                streak: this.calculateStreak(habit.id)
+            }));
     },
 
     calculateStreak(habitId) {
         let streak = 0;
         let d = new Date();
-        // Check today first, then go backwards
+        const habit = this.habits.find(h => h.id === habitId);
+        if (!habit) return 0;
+
+        const startTS = new Date(habit.startDate).getTime();
+        const endTS = habit.endDate ? new Date(habit.endDate).getTime() : null;
+
         while (true) {
-            const key = d.toISOString().split('T')[0];
-            if (this.progress[key] && this.progress[key][habitId]) {
+            const dateKey = this.getDateKey(d);
+            const currentTS = new Date(dateKey).getTime();
+
+            // If before start date, streak counting stops
+            if (currentTS < startTS) break;
+            // If after end date, we skip checking (shouldn't really happen for active streaks but safe)
+            if (endTS && currentTS > endTS) {
+                d.setDate(d.getDate() - 1);
+                continue;
+            }
+
+            if (this.progress[dateKey] && this.progress[dateKey][habitId]) {
                 streak++;
                 d.setDate(d.getDate() - 1);
             } else {
                 // If it's today and not completed, streak might still be alive from yesterday
-                if (key === new Date().toISOString().split('T')[0]) {
+                if (dateKey === this.getDateKey(new Date())) {
                     d.setDate(d.getDate() - 1);
                     continue;
                 }
@@ -120,7 +147,9 @@ const UI = {
         // Stats elements
         totalCompleted: document.getElementById('total-completed'),
         bestStreak: document.getElementById('best-streak'),
-        consistencyList: document.getElementById('consistency-list')
+        consistencyList: document.getElementById('consistency-list'),
+        motivationQuote: document.getElementById('motivation-quote'),
+        addHabitBtn: document.getElementById('add-habit-btn')
     },
 
     init() {
@@ -166,6 +195,14 @@ const UI = {
                 opt.classList.add('selected');
             };
         });
+
+        const filterSelect = document.getElementById('habit-filter');
+        if (filterSelect) {
+            filterSelect.onchange = (e) => {
+                State.manageFilter = e.target.value;
+                this.render();
+            };
+        }
     },
 
     switchView(viewName) {
@@ -176,6 +213,22 @@ const UI = {
         this.elements.navBtns.forEach(b => {
             b.classList.toggle('active', b.dataset.view === viewName);
         });
+
+        const messages = {
+            dashboard: "Track your habits and stay consistent, Satyam.",
+            calendar: "Visualize your journey and growth, Satyam.",
+            stats: "Analyze your streaks and progress, Satyam.",
+            manage: "Organize and refine your daily goals, Satyam.",
+            about: "Your private, personal productivity system."
+        };
+
+        if (this.elements.motivationQuote) {
+            this.elements.motivationQuote.innerText = messages[viewName] || messages.dashboard;
+        }
+
+        if (this.elements.addHabitBtn) {
+            this.elements.addHabitBtn.classList.toggle('hidden', viewName !== 'manage');
+        }
 
         if (viewName === 'about') {
             this.elements.viewTitle.innerText = "About App";
@@ -194,6 +247,8 @@ const UI = {
     },
 
     changeMonth(delta) {
+        // Safe month change: set to 1st to avoid overflow errors (e.g. Mar 31 -> Feb 31 -> Mar 3)
+        State.currentDate.setDate(1);
         State.currentDate.setMonth(State.currentDate.getMonth() + delta);
         this.render();
     },
@@ -263,20 +318,30 @@ const UI = {
         for (let i = 0; i < firstDay; i++) html += '<div class="calendar-day empty"></div>';
 
         const habitsCount = State.habits.length;
+        let monthStats = { complete: 0, partial: 0, missed: 0 };
 
         for (let day = 1; day <= daysInMonth; day++) {
             const currentLoopDate = new Date(date.getFullYear(), date.getMonth(), day);
-            const key = currentLoopDate.toISOString().split('T')[0];
-            const isToday = key === new Date().toISOString().split('T')[0];
+            const key = State.getDateKey(currentLoopDate);
+            const isToday = key === State.getDateKey(new Date());
 
-            const entries = State.progress[key] || {};
-            const completedCount = Object.values(entries).filter(v => v).length;
+            // Get habits active on THIS specific day in the calendar
+            const activeHabitsOnDay = State.getHabitsForToday(currentLoopDate);
+            const activeCount = activeHabitsOnDay.length;
+            const completedCount = activeHabitsOnDay.filter(h => h.completed).length;
 
             let statusClass = '';
-            if (habitsCount > 0) {
-                if (completedCount === habitsCount) statusClass = 'full-complete';
-                else if (completedCount > 0) statusClass = 'partial-complete';
-                else if (new Date() > currentLoopDate && !isToday) statusClass = 'missed';
+            if (activeCount > 0) {
+                if (completedCount === activeCount) {
+                    statusClass = 'full-complete';
+                    monthStats.complete++;
+                } else if (completedCount > 0) {
+                    statusClass = 'partial-complete';
+                    monthStats.partial++;
+                } else if (new Date() > currentLoopDate && !isToday) {
+                    statusClass = 'missed';
+                    monthStats.missed++;
+                }
             }
 
             html += `
@@ -287,6 +352,27 @@ const UI = {
         }
 
         this.elements.calendarGrid.innerHTML = html;
+        this.renderMonthStats(monthStats);
+    },
+
+    renderMonthStats(stats) {
+        const container = document.getElementById('month-stats');
+        if (!container) return;
+
+        container.innerHTML = `
+            <div class="stat-card">
+                <span class="stat-label">Full Clear</span>
+                <span class="stat-value" style="color: var(--secondary)">${stats.complete}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Partial</span>
+                <span class="stat-value" style="color: var(--primary-light)">${stats.partial}</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Missed</span>
+                <span class="stat-value" style="color: var(--danger)">${stats.missed}</span>
+            </div>
+        `;
     },
 
     viewDate(key) {
@@ -317,21 +403,66 @@ const UI = {
 
     renderManage() {
         const list = document.getElementById('manage-habits-list');
-        if (State.habits.length === 0) {
-            list.innerHTML = '<div class="empty-state"><p>No habits to manage.</p></div>';
+        const now = new Date();
+        const nowKey = State.getDateKey(now);
+        const nowTS = new Date(nowKey).getTime();
+
+        // 1. Filter
+        let filteredHabits = State.habits.filter(h => {
+            const startTS = new Date(h.startDate).getTime();
+            const endTS = h.endDate ? new Date(h.endDate).getTime() : null;
+            const isActive = nowTS >= startTS && (!endTS || nowTS <= endTS);
+
+            if (State.manageFilter === 'active') return isActive;
+            if (State.manageFilter === 'inactive') return !isActive;
+            return true;
+        });
+
+        // 2. Sort Logic:
+        // - Primary: Items with NO end date (or future end date) first? 
+        // - User requested: Sort based on first end date (last), otherwise start date (earliest first).
+        filteredHabits.sort((a, b) => {
+            // Logic: If both have end dates, earliest end date goes LAST
+            if (a.endDate && b.endDate) {
+                return new Date(a.endDate) - new Date(b.endDate); // This puts earlier end dates FIRST.
+                // User said: "end date present then check which is the first end date that should be last"
+                // So earliest end date should be at the BOTTOM.
+                // wait: "earliest end date that should be last" -> return b.end - a.end
+            }
+
+            // "if end date present then check which is the first end date that should be last"
+            if (a.endDate && !b.endDate) return 1; // a goes after b
+            if (!a.endDate && b.endDate) return -1; // a goes before b
+
+            if (a.endDate && b.endDate) {
+                return new Date(b.endDate) - new Date(a.endDate); // Earliest end date is last
+            }
+
+            // "if there is no end date then we will check start date, earliest start date should be first"
+            return new Date(a.startDate) - new Date(b.startDate);
+        });
+
+        if (filteredHabits.length === 0) {
+            list.innerHTML = `<div class="empty-state"><p>No ${State.manageFilter} habits found.</p></div>`;
             return;
         }
 
-        list.innerHTML = State.habits.map(h => `
-            <div class="habit-item" onclick="UI.openHabitModal('${h.id}')">
-                <div class="habit-icon-wrap" style="background: ${h.color}15; color: ${h.color}">${h.icon}</div>
-                <div class="habit-content">
-                    <div class="habit-name">${h.name}</div>
-                    <div class="habit-streak">Tap to edit</div>
+        list.innerHTML = filteredHabits.map(h => {
+            const startTS = new Date(h.startDate).getTime();
+            const endTS = h.endDate ? new Date(h.endDate).getTime() : null;
+            const isActive = nowTS >= startTS && (!endTS || nowTS <= endTS);
+
+            return `
+                <div class="habit-item ${!isActive ? 'inactive-habit' : ''}" onclick="UI.openHabitModal('${h.id}')">
+                    <div class="habit-icon-wrap" style="background: ${h.color}15; color: ${h.color}">${h.icon}</div>
+                    <div class="habit-content">
+                        <div class="habit-name">${h.name} ${!isActive ? '<span class="status-badge">Inactive</span>' : ''}</div>
+                        <div class="habit-streak">${h.startDate} ${h.endDate ? 'to ' + h.endDate : '(No end)'}</div>
+                    </div>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; color: var(--text-muted)"><path d="M9 18l6-6-6-6"/></svg>
                 </div>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; color: var(--text-muted)"><path d="M9 18l6-6-6-6"/></svg>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     },
 
     // --- MODAL & FORM LOGIC ---
@@ -340,12 +471,16 @@ const UI = {
         const modalTitle = document.getElementById('modal-title');
         const nameInput = document.getElementById('habit-name');
         const iconInput = document.getElementById('habit-icon');
+        const startInput = document.getElementById('habit-start-date');
+        const endInput = document.getElementById('habit-end-date');
 
         if (id) {
             const habit = State.habits.find(h => h.id === id);
             modalTitle.innerText = 'Edit Habit';
             nameInput.value = habit.name;
             iconInput.value = habit.icon;
+            startInput.value = habit.startDate;
+            endInput.value = habit.endDate || '';
             this.elements.deleteBtn.classList.remove('hidden');
             // Set color
             this.elements.colorOptions.forEach(opt => {
@@ -355,6 +490,8 @@ const UI = {
             modalTitle.innerText = 'New Habit';
             nameInput.value = '';
             iconInput.value = '✨';
+            startInput.value = State.getDateKey(new Date());
+            endInput.value = '';
             this.elements.deleteBtn.classList.add('hidden');
         }
 
@@ -369,17 +506,21 @@ const UI = {
         e.preventDefault();
         const name = document.getElementById('habit-name').value;
         const icon = document.getElementById('habit-icon').value;
+        const startDate = document.getElementById('habit-start-date').value;
+        const endDate = document.getElementById('habit-end-date').value;
         const color = document.querySelector('.color-option.selected').dataset.color;
 
         if (State.editingHabitId) {
             const index = State.habits.findIndex(h => h.id === State.editingHabitId);
-            State.habits[index] = { ...State.habits[index], name, icon, color };
+            State.habits[index] = { ...State.habits[index], name, icon, color, startDate, endDate };
         } else {
             const newHabit = {
                 id: Date.now().toString(),
                 name,
                 icon,
                 color,
+                startDate,
+                endDate,
                 createdAt: new Date().toISOString()
             };
             State.habits.push(newHabit);

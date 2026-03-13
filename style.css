@@ -310,6 +310,46 @@ main {
     color: var(--danger);
 }
 
+.calendar-legend {
+    display: flex;
+    justify-content: space-between;
+    background: var(--bg-card);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.dot.full-complete {
+    background: var(--secondary);
+}
+
+.dot.partial-complete {
+    background: var(--primary-light);
+}
+
+.dot.missed {
+    background: #fee2e2;
+    border: 1px solid var(--danger);
+}
+
+.dot.none {
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+}
+
 /* Navigation */
 .bottom-nav {
     height: calc(var(--nav-height) + var(--safe-area-bottom));
@@ -397,7 +437,8 @@ main {
     font-size: 14px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="date"] {
     width: 100%;
     padding: 14px;
     border-radius: var(--radius-sm);
@@ -405,6 +446,16 @@ input[type="text"] {
     background: var(--bg-app);
     color: var(--text-main);
     font-size: 16px;
+    font-family: inherit;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.form-row .form-group {
+    flex: 1;
 }
 
 .emoji-grid,
@@ -495,7 +546,7 @@ input[type="text"] {
 /* Stats Cards */
 .stats-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -603,6 +654,63 @@ input[type="text"] {
 .app-footer p:first-child {
     font-weight: 600;
     margin-bottom: 4px;
+}
+
+/* View Actions & Filters */
+.view-actions {
+    margin-bottom: 20px;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+}
+
+.filter-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.filter-select {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--bg-app);
+    color: var(--text-main);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+.filter-select:focus {
+    border-color: var(--primary);
+}
+
+.status-badge {
+    font-size: 10px;
+    background: #fee2e2;
+    color: var(--danger);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.inactive-habit {
+    opacity: 0.7;
+    filter: grayscale(0.5);
+}
+
+.inactive-habit .habit-name {
+    color: var(--text-muted);
 }
 
 /* View Footer Utils */

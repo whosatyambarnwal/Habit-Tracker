@@ -31,13 +31,13 @@
         <header class="app-header">
             <div class="header-top">
                 <h1 id="view-title">Satyam's Tracker</h1>
-                <button id="add-habit-btn" class="icon-btn" aria-label="Add Habit">
+                <button id="add-habit-btn" class="icon-btn hidden" aria-label="Add Habit">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 5v14M5 12h14" />
                     </svg>
                 </button>
             </div>
-            <p id="motivation-quote" class="quote">"Welcome back, Satyam. Track your habits and stay consistent."</p>
+            <p id="motivation-quote" class="quote">Track your habits and stay consistent, Satyam.</p>
         </header>
 
         <!-- Main Content (Views) -->
@@ -70,18 +70,23 @@
 
             <!-- Calendar View -->
             <section id="calendar-view" class="view">
-                <div class="calendar-header">
+                <div class="day-selector">
                     <button id="prev-month" class="text-btn">&larr;</button>
                     <h2 id="current-month-display">March 2026</h2>
                     <button id="next-month" class="text-btn">&rarr;</button>
                 </div>
-                <div id="calendar-grid" class="calendar-grid">
-                    <!-- Calendar days will be rendered here -->
-                </div>
                 <div class="calendar-legend">
-                    <div class="legend-item"><span class="dot completed"></span> Completed</div>
+                    <div class="legend-item"><span class="dot full-complete"></span> Completed</div>
+                    <div class="legend-item"><span class="dot partial-complete"></span> Partial</div>
                     <div class="legend-item"><span class="dot missed"></span> Missed</div>
                     <div class="legend-item"><span class="dot none"></span> No Data</div>
+                </div>
+
+                <div id="month-stats" class="stats-grid">
+                    <!-- Monthly stats injected here -->
+                </div>
+                <div id="calendar-grid" class="calendar-grid">
+                    <!-- Calendar days will be rendered here -->
                 </div>
             </section>
 
@@ -135,6 +140,16 @@
 
             <!-- Habits View (Management) -->
             <section id="manage-view" class="view">
+                <div class="view-actions">
+                    <div class="filter-group">
+                        <label for="habit-filter">Filter:</label>
+                        <select id="habit-filter" class="filter-select">
+                            <option value="active">Active Habits</option>
+                            <option value="inactive">Not Active</option>
+                            <option value="all">All Habits</option>
+                        </select>
+                    </div>
+                </div>
                 <div id="manage-habits-list" class="manage-habits-list">
                     <!-- Editable list of habits -->
                 </div>
@@ -202,6 +217,16 @@
                             <div id="emoji-list" class="emoji-grid">
                                 <span>✨</span><span>💧</span><span>🏃</span><span>📖</span><span>🥗</span><span>💪</span><span>🧘</span><span>🍎</span><span>☕</span><span>🎨</span><span>🎸</span><span>💻</span>
                             </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="habit-start-date">Start Date</label>
+                            <input type="date" id="habit-start-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="habit-end-date">End Date (Optional)</label>
+                            <input type="date" id="habit-end-date">
                         </div>
                     </div>
                     <div class="form-group">
